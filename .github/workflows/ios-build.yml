@@ -1,0 +1,19 @@
+name: iOS Simulator build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build Chatbox
+        run: xcodebuild -project Chatbox.xcodeproj -scheme Chatbox -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

@@ -1,0 +1,5 @@
+version: 1
+bundleID: dev.jack.chatbox.csc660
+product: Chatbox
+infoPath: DeviceInfo.plist
+skipLSP: true

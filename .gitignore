@@ -1,0 +1,13 @@
+.build/
+.swiftpm/
+.xtool/
+/ios/xtool/
+*.ipa
+*.mobileprovision
+*.p12
+*.p8
+DerivedData/
+xcuserdata/
+*.xcuserstate
+backend/data/
+.DS_Store

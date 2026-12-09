@@ -4,15 +4,13 @@ Chatbox is a CSC 660/680 final project. It gives student clubs and project teams
 
 ## Milestone 1 · Proposal
 
-This plan assumes one student. Add your name to this section in your own GitHub commit. If the team changes, list each member, invite them as collaborators, and have each person push their own README contribution to the repository’s default branch. Submit the GitHub repository link on iLearn.
-
 ### Must-have features
 
-- Create an account with a unique username, sign in again, and sign out.
-- Find a person by username and send them a direct message. Starting the same DM twice opens its existing history.
-- Create a named private group chat with selected users.
-- Create a private server with a default channel, share a join code, and create named text channels as the owner.
-- Read persistent text history, send messages, and pick up messages from another account while a conversation is open. Only members can read or write messages in their conversations and channels.
+- User is able to create an account with a unique username, sign in again, and sign out.
+- Users are able to find a person by username and send them a direct message. Starting the same DM twice opens its existing history.
+- Users are able to create a named private group chat with selected users.
+- Users are able to create a private server with a default channel, share a join code, and create named text channels as the owner.
+- Users can read persistent text history, send messages, and pick up messages from another account while a conversation is open. Only members can read or write messages in their conversations and channels.
 
 Nice to have after the MVP: reactions, attachments, push notifications, voice, and additional server roles.
 
@@ -22,15 +20,15 @@ The [wireframes](docs/wireframes.md) cover the main conversation loop and the ot
 
 The must-have list above is the prototype baseline. Prototype review should cover sign-in, the inbox, a thread with a composer, group creation, and the server/channel flow. The app’s demo mode uses sample data for this review.
 
-| Feature | Owner | Estimated hours |
-| --- | --- | ---: |
-| Proposal, wireframes, and SwiftUI prototype | Project student | 6 |
-| Account and session flows | Project student | 6 |
-| Username lookup, DMs, and group chats | Project student | 8 |
-| Servers, join codes, and channel ownership | Project student | 8 |
-| Persistent message history, sending, and refresh | Project student | 8 |
-| Two-account verification, demo, and submission prep | Project student | 6 |
-| **Total** | **Project student** | **42** |
+| Feature                                             | Owner               | Estimated hours |
+| --------------------------------------------------- | ------------------- | --------------: |
+| Proposal, wireframes, and SwiftUI prototype         | Project student     |               6 |
+| Account and session flows                           | Project student     |               6 |
+| Username lookup, DMs, and group chats               | Project student     |               8 |
+| Servers, join codes, and channel ownership          | Project student     |               8 |
+| Persistent message history, sending, and refresh    | Project student     |               8 |
+| Two-account verification, demo, and submission prep | Project student     |               6 |
+| **Total**                                           | **Project student** |          **42** |
 
 ## Milestone 3 · Submission checks
 

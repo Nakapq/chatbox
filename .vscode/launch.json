@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:chatbox}",
+            "name": "Debug chatbox-smoke",
+            "target": "chatbox-smoke",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug chatbox-smoke"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:chatbox}",
+            "name": "Release chatbox-smoke",
+            "target": "chatbox-smoke",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release chatbox-smoke"
+        }
+    ]
+}

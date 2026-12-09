@@ -21,15 +21,15 @@ Successful authentication takes the user to Chats. Account settings show the sig
 
 ```text
 ┌──────────────────────────────┐  ┌──────────────────────────────┐
-│ Chats               [+] [○] │  │ Cancel       New conversation│
+│ Chats               [+] [○]  │  │ Cancel       New conversation│
 │                              │  │ [ Direct message | Group ]   │
 │ DIRECT MESSAGES              │  │                              │
-│ ○ @jules                   › │  │ Group name (group only)       │
+│ ○ @jules                   › │  │ Group name (group only)      │
 │                              │  │ Username [             ] Find│
 │ GROUP CHATS                  │  │ Result   @jules       [ Add ]│
-│ ○ Weekend study group      › │  │ Selected  @jules   @avery     │
+│ ○ Weekend study group      › │  │ Selected  @jules   @avery    │
 │                              │  │                              │
-│  Chats ●           Servers   │  │               [ Open / Create]│
+│  Chats ●           Servers   │  │              [ Open / Create]│
 └──────────────────────────────┘  └──────────────────────────────┘
 ```
 
@@ -39,12 +39,12 @@ Direct messages accept one recipient. Group creation accepts two or more. Starti
 
 ```text
 ┌──────────────────────────────┐  ┌──────────────────────────────┐
-│ Servers              [+]    │  │ ‹ Servers     Campus Makers  │
+│ Servers              [+]     │  │ ‹ Servers     Campus Makers  │
 │                              │  │ Invite code          [Copy]  │
 │   ○ Campus Makers          › │  │                              │
 │                              │  │ TEXT CHANNELS               +│
-│ + opens Create / Join        │  │ # general                   › │
-│   Create uses server name.   │  │ # project-help              › │
+│ + opens Create / Join        │  │ # general                   ›│
+│   Create uses server name.   │  │ # project-help              ›│
 │   Join uses invite code.     │  │                              │
 │                              │  │                              │
 │   Chats          Servers ●   │  │                              │

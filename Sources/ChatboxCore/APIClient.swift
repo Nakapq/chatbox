@@ -66,9 +66,48 @@ public struct APIClient: ChatService {
         return try await request(["conversations", conversationId, "messages"], query: query, token: token)
     }
 
-    public func sendMessage(body: String, conversationId: String, requestId: UUID = UUID(), token: String) async throws -> ChatMessage {
+    public func uploadAttachment(data: Data, name: String, mediaType: String, conversationId: String,
+                                 token: String) async throws -> ChatAttachment {
+        let endpoint = ["conversations", conversationId, "attachments"].reduce(baseURL) {
+            $0.appendingPathComponent($1)
+        }
+        guard var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false) else {
+            throw ChatError(status: 0, message: "Check the Chatbox server address.")
+        }
+        components.queryItems = [URLQueryItem(name: "filename", value: name)]
+        guard let url = components.url else {
+            throw ChatError(status: 0, message: "The attachment name is invalid.")
+        }
+        var upload = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 60)
+        upload.httpMethod = "POST"
+        upload.setValue("application/json", forHTTPHeaderField: "Accept")
+        upload.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        upload.setValue(mediaType, forHTTPHeaderField: "Content-Type")
+        upload.setValue(String(data.count), forHTTPHeaderField: "Content-Length")
+        let (responseData, response) = try await URLSession.shared.upload(for: upload, from: data)
+        return try decodeResponse(ChatAttachment.self, data: responseData, response: response)
+    }
+
+    public func attachmentData(id: String, token: String) async throws -> Data {
+        let url = ["attachments", id].reduce(baseURL) { $0.appendingPathComponent($1) }
+        var download = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad, timeoutInterval: 60)
+        download.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let (data, response) = try await URLSession.shared.data(for: download)
+        guard let http = response as? HTTPURLResponse else {
+            throw ChatError(status: 0, message: "Chatbox received an unexpected response.")
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            let detail = try? JSONDecoder().decode(Failure.self, from: data)
+            throw ChatError(status: http.statusCode,
+                            message: detail?.error ?? "Chatbox could not download this attachment.")
+        }
+        return data
+    }
+
+    public func sendMessage(body: String, attachmentIds: [String] = [], conversationId: String,
+                            requestId: UUID = UUID(), token: String) async throws -> ChatMessage {
         try await request(["conversations", conversationId, "messages"], method: "POST", token: token,
-                          body: ["body": body, "requestId": requestId.uuidString])
+                          body: NewMessage(body: body, requestId: requestId, attachmentIds: attachmentIds))
     }
 
     private func request<Response: Decodable>(
@@ -94,6 +133,11 @@ public struct APIClient: ChatService {
         }
 
         let (data, response) = try await URLSession.shared.data(for: request)
+        return try decodeResponse(Response.self, data: data, response: response)
+    }
+
+    private func decodeResponse<Response: Decodable>(_ type: Response.Type, data: Data,
+                                                       response: URLResponse) throws -> Response {
         guard let http = response as? HTTPURLResponse else {
             throw ChatError(status: 0, message: "Chatbox received an unexpected response.")
         }
@@ -118,6 +162,12 @@ public struct APIClient: ChatService {
         let kind: Conversation.Kind
         let name: String?
         let participantIds: [String]
+    }
+
+    private struct NewMessage: Encodable {
+        let body: String
+        let requestId: UUID
+        let attachmentIds: [String]
     }
 
     private struct Failure: Decodable { let error: String }

@@ -1,7 +1,10 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
-import { mkdir } from 'node:fs/promises';
+import { createReadStream, createWriteStream, mkdirSync } from 'node:fs';
+import { mkdir, rename, rm, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
+import { Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { openStore } from './store.mjs';
@@ -11,6 +14,13 @@ const pageSize = 50;
 const sessionLifetime = 7 * 24 * 60 * 60 * 1000;
 const fallbackSalt = randomBytes(16).toString('hex');
 const fallbackHash = randomBytes(64);
+const maximumAttachmentBytes = 10 * 1024 * 1024;
+const maximumAttachmentsPerMessage = 3;
+const incompleteAttachmentLifetime = 60 * 60 * 1000;
+const unattachedAttachmentLifetime = 24 * 60 * 60 * 1000;
+const allowedMediaTypes = new Set([
+  'image/jpeg', 'image/png', 'image/heic', 'image/heif', 'application/pdf',
+]);
 
 class RequestError extends Error {
   constructor(status, message) {
@@ -70,6 +80,25 @@ function hashToken(token) {
   return createHash('sha256').update(token).digest('hex');
 }
 
+function attachmentName(value) {
+  const name = typeof value === 'string' ? value.normalize('NFKC').trim() : '';
+  if (!name || name.length > 120 || /[\x00-\x1f\x7f/\\]/.test(name)) {
+    throw new RequestError(400, 'Use a valid attachment name up to 120 characters.');
+  }
+  return name;
+}
+
+function validAttachmentSignature(mediaType, prefix) {
+  if (mediaType === 'image/jpeg') return prefix.length >= 3 && prefix[0] === 0xff && prefix[1] === 0xd8 && prefix[2] === 0xff;
+  if (mediaType === 'image/png') return prefix.length >= 8 && prefix.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  if (mediaType === 'application/pdf') return prefix.length >= 5 && prefix.subarray(0, 5).toString() === '%PDF-';
+  if (mediaType === 'image/heic' || mediaType === 'image/heif') {
+    if (prefix.length < 12 || prefix.subarray(4, 8).toString() !== 'ftyp') return false;
+    return ['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1'].includes(prefix.subarray(8, 12).toString());
+  }
+  return false;
+}
+
 const userView = ({ id, username }) => ({ id, username });
 const serverView = (server, user) => ({
   id: server.id,
@@ -78,8 +107,35 @@ const serverView = (server, user) => ({
   inviteCode: server.owner_id === user.id ? server.invite_code : null,
 });
 
-export function makeChatboxServer(databasePath) {
+export function makeChatboxServer(databasePath, blobDirectory = databasePath === ':memory:' ? null : join(dirname(databasePath), 'blobs')) {
   const db = openStore(databasePath);
+  const stagingDirectory = blobDirectory && join(blobDirectory, 'staging');
+  const objectDirectory = blobDirectory && join(blobDirectory, 'objects');
+  if (stagingDirectory && objectDirectory) {
+    mkdirSync(stagingDirectory, { recursive: true, mode: 0o700 });
+    mkdirSync(objectDirectory, { recursive: true, mode: 0o700 });
+  }
+
+  async function removeStaleAttachments() {
+    if (!stagingDirectory || !objectDirectory) return;
+    const now = Date.now();
+    const candidates = db.all(`
+      SELECT attachments.id, storage_key AS storageKey, state FROM attachments
+      LEFT JOIN message_attachments ON message_attachments.attachment_id = attachments.id
+      WHERE message_attachments.attachment_id IS NULL AND (
+        (state = 'uploading' AND created_at < ?) OR (state = 'ready' AND created_at < ?)
+      )`, now - incompleteAttachmentLifetime, now - unattachedAttachmentLifetime);
+    const removed = db.transaction(() => candidates.filter((candidate) => {
+      const result = db.run(`DELETE FROM attachments WHERE id = ? AND NOT EXISTS (
+        SELECT 1 FROM message_attachments WHERE attachment_id = attachments.id
+      )`, candidate.id);
+      return result.changes > 0;
+    }));
+    await Promise.all(removed.flatMap((attachment) => [
+      rm(join(stagingDirectory, `${attachment.id}.part`), { force: true }),
+      rm(join(objectDirectory, attachment.storageKey), { force: true }),
+    ]));
+  }
 
   function authenticate(req) {
     const token = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization ?? '')?.[1];
@@ -187,6 +243,18 @@ export function makeChatboxServer(databasePath) {
   const messageFields = `SELECT messages.id, author_id AS authorId, users.username AS authorUsername,
     body, sent_at AS sentAt FROM messages JOIN users ON users.id = messages.author_id`;
 
+  function attachmentView(row) {
+    return { id: row.id, name: row.name, mediaType: row.mediaType, byteCount: Number(row.byteCount) };
+  }
+
+  function messageView(row) {
+    const attachments = db.all(`
+      SELECT attachments.id, original_name AS name, media_type AS mediaType, byte_count AS byteCount
+      FROM attachments JOIN message_attachments ON message_attachments.attachment_id = attachments.id
+      WHERE message_attachments.message_id = ? ORDER BY attachments.created_at, attachments.id`, row.id);
+    return { ...row, attachments: attachments.map(attachmentView) };
+  }
+
   function readMessagePage(conversationId, params) {
     const after = params.get('after');
     const before = params.get('before');
@@ -201,13 +269,24 @@ export function makeChatboxServer(databasePath) {
     argumentsForPage.push(pageSize + 1);
     const rows = db.all(`${messageFields} WHERE conversation_id = ? ${cursorFilter}
       ORDER BY messages.id ${direction} LIMIT ?`, ...argumentsForPage);
-    const messages = rows.slice(0, pageSize);
+    const messages = rows.slice(0, pageSize).map(messageView);
     if (direction === 'DESC') messages.reverse();
     return { messages, hasMore: rows.length > pageSize };
   }
 
   function sendMessage(id, user, input) {
-    const body = textField(input.body, 'Message', 1, 2000);
+    const body = typeof input.body === 'string' ? input.body.trim() : '';
+    if (body.length > 2000) throw new RequestError(400, 'Message must be 2,000 characters or fewer.');
+    const requestedAttachmentIds = input.attachmentIds ?? [];
+    if (!Array.isArray(requestedAttachmentIds) || requestedAttachmentIds.some((attachmentId) =>
+      typeof attachmentId !== 'string' || !/^[a-f0-9-]{36}$/i.test(attachmentId))) {
+      throw new RequestError(400, 'The attachment list is invalid.');
+    }
+    const attachmentIds = [...new Set(requestedAttachmentIds)];
+    if (attachmentIds.length > maximumAttachmentsPerMessage) {
+      throw new RequestError(400, `Attach no more than ${maximumAttachmentsPerMessage} files to a message.`);
+    }
+    if (!body && !attachmentIds.length) throw new RequestError(400, 'Add a message or an attachment.');
     const requestId = input.requestId;
     if (typeof requestId !== 'string' || !/^[a-f0-9-]{36}$/i.test(requestId)) {
       throw new RequestError(400, 'The message is missing a valid send identifier.');
@@ -216,15 +295,107 @@ export function makeChatboxServer(databasePath) {
       const saved = db.get('SELECT message_id FROM message_requests WHERE conversation_id = ? AND author_id = ? AND request_id = ?',
         id, user.id, requestId);
       if (saved) {
-        const message = db.get(`${messageFields} WHERE messages.id = ?`, saved.message_id);
-        if (message.body !== body) throw new RequestError(409, 'This message was already sent with different text.');
+        const message = messageView(db.get(`${messageFields} WHERE messages.id = ?`, saved.message_id));
+        const savedIds = message.attachments.map((attachment) => attachment.id).toSorted();
+        if (message.body !== body || savedIds.join(':') !== attachmentIds.toSorted().join(':')) {
+          throw new RequestError(409, 'This message was already sent with different content.');
+        }
         return message;
+      }
+      for (const attachmentId of attachmentIds) {
+        const attachment = db.get(`
+          SELECT attachments.id FROM attachments
+          LEFT JOIN message_attachments ON message_attachments.attachment_id = attachments.id
+          WHERE attachments.id = ? AND conversation_id = ? AND uploader_id = ?
+            AND state = 'ready' AND message_attachments.attachment_id IS NULL`, attachmentId, id, user.id);
+        if (!attachment) throw new RequestError(409, 'An attachment is unavailable or already sent.');
       }
       const result = db.run('INSERT INTO messages (conversation_id, author_id, body, sent_at) VALUES (?, ?, ?, ?)',
         id, user.id, body, new Date().toISOString());
       db.run('INSERT INTO message_requests VALUES (?, ?, ?, ?)', id, user.id, requestId, result.lastInsertRowid);
-      return db.get(`${messageFields} WHERE messages.id = ?`, result.lastInsertRowid);
+      for (const attachmentId of attachmentIds) {
+        db.run('INSERT INTO message_attachments VALUES (?, ?)', result.lastInsertRowid, attachmentId);
+      }
+      return messageView(db.get(`${messageFields} WHERE messages.id = ?`, result.lastInsertRowid));
     });
+  }
+
+  async function uploadAttachment(req, conversationId, user, filename) {
+    if (!stagingDirectory || !objectDirectory) throw new RequestError(503, 'Attachment storage is not configured.');
+    await removeStaleAttachments();
+    const mediaType = req.headers['content-type']?.split(';')[0]?.trim().toLowerCase();
+    if (!allowedMediaTypes.has(mediaType)) {
+      throw new RequestError(415, 'Attach a JPEG, PNG, HEIC, HEIF, or PDF file.');
+    }
+    const lengthText = req.headers['content-length'];
+    if (!/^\d+$/.test(lengthText ?? '')) throw new RequestError(411, 'Include the attachment size.');
+    const declaredLength = Number(lengthText);
+    if (!Number.isSafeInteger(declaredLength) || declaredLength < 1 || declaredLength > maximumAttachmentBytes) {
+      throw new RequestError(413, 'Attachments can be up to 10 MB.');
+    }
+    const name = attachmentName(filename);
+    const id = randomUUID();
+    const storageKey = `${id}.blob`;
+    const temporaryPath = join(stagingDirectory, `${id}.part`);
+    const finalPath = join(objectDirectory, storageKey);
+    db.run(`INSERT INTO attachments
+      (id, conversation_id, uploader_id, storage_key, original_name, media_type, byte_count, sha256, state, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, '', 'uploading', ?)`,
+    id, conversationId, user.id, storageKey, name, mediaType, declaredLength, Date.now());
+
+    const hash = createHash('sha256');
+    let byteCount = 0;
+    let prefix = Buffer.alloc(0);
+    const meter = new Transform({
+      transform(chunk, _encoding, callback) {
+        byteCount += chunk.length;
+        if (byteCount > maximumAttachmentBytes) return callback(new RequestError(413, 'Attachments can be up to 10 MB.'));
+        if (prefix.length < 12) prefix = Buffer.concat([prefix, chunk.subarray(0, 12 - prefix.length)]);
+        hash.update(chunk);
+        callback(null, chunk);
+      },
+    });
+    try {
+      await pipeline(req, meter, createWriteStream(temporaryPath, { flags: 'wx', mode: 0o600 }));
+      if (byteCount !== declaredLength) throw new RequestError(400, 'The attachment size did not match the upload.');
+      if (!validAttachmentSignature(mediaType, prefix)) {
+        throw new RequestError(415, 'The attachment contents do not match its file type.');
+      }
+      await rename(temporaryPath, finalPath);
+      db.run(`UPDATE attachments SET byte_count = ?, sha256 = ?, state = 'ready' WHERE id = ?`,
+        byteCount, hash.digest('hex'), id);
+      return attachmentView({ id, name, mediaType, byteCount });
+    } catch (error) {
+      await Promise.all([rm(temporaryPath, { force: true }), rm(finalPath, { force: true })]);
+      db.run('DELETE FROM attachments WHERE id = ?', id);
+      throw error;
+    }
+  }
+
+  async function downloadAttachment(res, attachmentId, user) {
+    if (!objectDirectory) throw new RequestError(503, 'Attachment storage is not configured.');
+    const attachment = db.get(`
+      SELECT attachments.*, messages.conversation_id FROM attachments
+      JOIN message_attachments ON message_attachments.attachment_id = attachments.id
+      JOIN messages ON messages.id = message_attachments.message_id
+      WHERE attachments.id = ? AND attachments.state = 'ready'`, attachmentId);
+    if (!attachment) throw new RequestError(404, 'Attachment unavailable.');
+    requireConversation(attachment.conversation_id, user);
+    const path = join(objectDirectory, attachment.storage_key);
+    const details = await stat(path).catch(() => null);
+    if (!details?.isFile() || details.size !== Number(attachment.byte_count)) {
+      throw new RequestError(404, 'Attachment unavailable.');
+    }
+    const encodedName = encodeURIComponent(attachment.original_name).replace(/[!'()*]/g,
+      (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
+    res.writeHead(200, {
+      'Content-Type': attachment.media_type,
+      'Content-Length': details.size,
+      'Content-Disposition': `inline; filename="attachment"; filename*=UTF-8''${encodedName}`,
+      'Cache-Control': 'private, max-age=300',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    await pipeline(createReadStream(path), res);
   }
 
   async function route(req, res) {
@@ -306,11 +477,22 @@ export function makeChatboxServer(databasePath) {
       if (method === 'GET') return respond(res, 200, readMessagePage(id, url.searchParams));
       return respond(res, 201, sendMessage(id, user, await jsonBody(req)));
     }
+    const attachmentUploadRoute = /^\/conversations\/([\w-]+)\/attachments$/.exec(path);
+    if (attachmentUploadRoute && method === 'POST') {
+      const id = attachmentUploadRoute[1];
+      requireConversation(id, user);
+      return respond(res, 201, await uploadAttachment(req, id, user, url.searchParams.get('filename')));
+    }
+    const attachmentDownloadRoute = /^\/attachments\/([\w-]+)$/.exec(path);
+    if (attachmentDownloadRoute && method === 'GET') {
+      return downloadAttachment(res, attachmentDownloadRoute[1], user);
+    }
     throw new RequestError(404, 'Request not found.');
   }
 
   const server = createServer((req, res) => {
     route(req, res).catch((error) => {
+      if (res.headersSent) return res.destroy(error);
       if (error instanceof RequestError) return respond(res, error.status, { error: error.message });
       console.error(error);
       respond(res, 500, { error: 'Chatbox encountered a server error.' });
@@ -322,8 +504,11 @@ export function makeChatboxServer(databasePath) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const databasePath = process.env.CHATBOX_DB ?? fileURLToPath(new URL('./data/chatbox.sqlite', import.meta.url));
+  const blobDirectory = process.env.CHATBOX_BLOB_DIR ?? fileURLToPath(new URL('./data/blobs', import.meta.url));
   const host = process.env.CHATBOX_HOST ?? '127.0.0.1';
   const port = Number(process.env.CHATBOX_PORT ?? 8080);
   if (databasePath !== ':memory:') await mkdir(dirname(databasePath), { recursive: true });
-  makeChatboxServer(databasePath).listen(port, host, () => console.log(`Chatbox API listening on ${host}:${port}`));
+  await mkdir(blobDirectory, { recursive: true });
+  makeChatboxServer(databasePath, blobDirectory).listen(port, host,
+    () => console.log(`Chatbox API listening on ${host}:${port}`));
 }

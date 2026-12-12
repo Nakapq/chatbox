@@ -13,5 +13,9 @@ public protocol ChatService: Sendable {
     func channels(serverId: String, token: String) async throws -> [Conversation]
     func createChannel(name: String, serverId: String, token: String) async throws -> Conversation
     func messages(conversationId: String, cursor: MessageCursor?, token: String) async throws -> MessagePage
-    func sendMessage(body: String, conversationId: String, requestId: UUID, token: String) async throws -> ChatMessage
+    func uploadAttachment(data: Data, name: String, mediaType: String, conversationId: String,
+                          token: String) async throws -> ChatAttachment
+    func attachmentData(id: String, token: String) async throws -> Data
+    func sendMessage(body: String, attachmentIds: [String], conversationId: String,
+                     requestId: UUID, token: String) async throws -> ChatMessage
 }

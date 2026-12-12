@@ -22,6 +22,9 @@ actor DemoService: ChatService {
     ]
     private var histories: [String: [ChatMessage]]
     private var sentRequests: [UUID: ChatMessage] = [:]
+    private var uploadedAttachments: [String: ChatAttachment] = [:]
+    private var attachmentPayloads: [String: Data] = [:]
+    private var sentAttachmentIDs: Set<String> = []
     private var nextID = 7
 
     init() {
@@ -109,18 +112,49 @@ actor DemoService: ChatService {
         }
     }
 
-    func sendMessage(body: String, conversationId: String, requestId: UUID, token: String) -> ChatMessage {
+    func uploadAttachment(data: Data, name: String, mediaType: String, conversationId: String,
+                          token: String) throws -> ChatAttachment {
+        guard !data.isEmpty, data.count <= 10 * 1024 * 1024 else {
+            throw ChatError(status: 413, message: "Attachments can be up to 10 MB.")
+        }
+        let attachment = ChatAttachment(id: UUID().uuidString, name: name, mediaType: mediaType,
+                                        byteCount: data.count)
+        uploadedAttachments[attachment.id] = attachment
+        attachmentPayloads[attachment.id] = data
+        return attachment
+    }
+
+    func attachmentData(id: String, token: String) throws -> Data {
+        guard let data = attachmentPayloads[id] else {
+            throw ChatError(status: 404, message: "Attachment unavailable.")
+        }
+        return data
+    }
+
+    func sendMessage(body: String, attachmentIds: [String], conversationId: String,
+                     requestId: UUID, token: String) throws -> ChatMessage {
         if let existing = sentRequests[requestId] { return existing }
-        let message = Self.sample(nextID, Self.currentUser, body)
+        let attachments = try attachmentIds.map { id in
+            guard let attachment = uploadedAttachments[id], !sentAttachmentIDs.contains(id) else {
+                throw ChatError(status: 409, message: "An attachment is unavailable or already sent.")
+            }
+            return attachment
+        }
+        guard !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty else {
+            throw ChatError(status: 400, message: "Add a message or an attachment.")
+        }
+        let message = Self.sample(nextID, Self.currentUser, body, attachments: attachments)
         nextID += 1
+        sentAttachmentIDs.formUnion(attachmentIds)
         sentRequests[requestId] = message
         histories[conversationId, default: []].append(message)
         return message
     }
 
-    private static func sample(_ id: Int, _ author: Account, _ body: String) -> ChatMessage {
+    private static func sample(_ id: Int, _ author: Account, _ body: String,
+                               attachments: [ChatAttachment] = []) -> ChatMessage {
         let format = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
         return ChatMessage(id: id, authorId: author.id, authorUsername: author.username, body: body,
-                           sentAt: Date().formatted(format))
+                           sentAt: Date().formatted(format), attachments: attachments)
     }
 }

@@ -1,27 +1,50 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdtemp, rm, rmdir } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { makeChatboxServer } from './server.mjs';
 
-async function start(path) {
-  const server = makeChatboxServer(path);
+async function start(path, blobDirectory) {
+  const server = makeChatboxServer(path, blobDirectory);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
+  const baseURL = `http://127.0.0.1:${server.address().port}`;
   return {
     async call(path, { method = 'GET', body, token, status = 200 } = {}) {
       const headers = {};
       if (body) headers['Content-Type'] = 'application/json';
       if (token) headers.Authorization = `Bearer ${token}`;
-      const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, {
+      const response = await fetch(`${baseURL}${path}`, {
         method, headers, body: JSON.stringify(body),
       });
       const payload = await response.json();
       assert.equal(response.status, status, `${method} ${path}: ${JSON.stringify(payload)}`);
       return payload;
+    },
+    async upload(conversationId, { data, name, mediaType, token, status = 201 }) {
+      const query = new URLSearchParams({ filename: name });
+      const response = await fetch(`${baseURL}/conversations/${conversationId}/attachments?${query}`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': mediaType,
+          'Content-Length': String(data.length),
+        },
+        body: data,
+      });
+      const payload = await response.json();
+      assert.equal(response.status, status, `upload: ${JSON.stringify(payload)}`);
+      return payload;
+    },
+    async download(attachmentId, { token, status = 200 }) {
+      const response = await fetch(`${baseURL}/attachments/${attachmentId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      assert.equal(response.status, status, `download: ${await response.clone().text()}`);
+      return status === 200 ? Buffer.from(await response.arrayBuffer()) : response.json();
     },
     async close() {
       const closed = once(server, 'close');
@@ -89,8 +112,7 @@ test('history survives restart and can be paged in both directions', async (cont
   let app = await start(path);
   context.after(async () => {
     if (app) await app.close();
-    for (const suffix of ['', '-shm', '-wal']) await rm(path + suffix, { force: true });
-    await rmdir(directory);
+    await rm(directory, { recursive: true, force: true });
   });
 
   const owner = await register(app, 'owner');
@@ -112,4 +134,51 @@ test('history survives restart and can be paged in both directions', async (cont
   assert.deepEqual(await app.call(`${url}?after=${sent[50].id}`, { token: owner.token }), {
     messages: sent.slice(51), hasMore: false,
   });
+});
+
+test('attachments are validated, linked atomically, authorized, and persisted', async (context) => {
+  const directory = await mkdtemp(join(tmpdir(), 'chatbox-attachment-test-'));
+  const path = join(directory, 'chatbox.sqlite');
+  const blobDirectory = join(directory, 'blobs');
+  let app = await start(path, blobDirectory);
+  context.after(async () => {
+    if (app) await app.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  const [sender, recipient, guest] = await Promise.all(['sender', 'recipient', 'outsider'].map((name) => register(app, name)));
+  const direct = await app.call('/conversations', {
+    method: 'POST', token: sender.token,
+    body: { kind: 'direct', participantIds: [recipient.user.id] }, status: 201,
+  });
+  await app.upload(direct.id, {
+    data: Buffer.from('not really a PNG'), name: 'fake.png', mediaType: 'image/png', token: sender.token, status: 415,
+  });
+
+  const contents = Buffer.from('%PDF-1.7\nChatbox attachment test\n%%EOF');
+  const attachment = await app.upload(direct.id, {
+    data: contents, name: 'wireframes.pdf', mediaType: 'application/pdf', token: sender.token,
+  });
+  assert.equal(attachment.name, 'wireframes.pdf');
+  assert.equal(attachment.byteCount, contents.length);
+
+  const requestId = randomUUID();
+  const message = await app.call(`/conversations/${direct.id}/messages`, {
+    method: 'POST', token: sender.token, status: 201,
+    body: { body: '', requestId, attachmentIds: [attachment.id] },
+  });
+  assert.deepEqual(message.attachments, [attachment]);
+  assert.deepEqual(await app.download(attachment.id, { token: recipient.token }), contents);
+  await app.download(attachment.id, { token: guest.token, status: 404 });
+  await app.call(`/conversations/${direct.id}/messages`, {
+    method: 'POST', token: sender.token, status: 409,
+    body: { body: 'Reuse', requestId: randomUUID(), attachmentIds: [attachment.id] },
+  });
+
+  await app.close();
+  app = null;
+  app = await start(path, blobDirectory);
+  assert.deepEqual(await app.download(attachment.id, { token: recipient.token }), contents);
+  const page = await app.call(`/conversations/${direct.id}/messages`, { token: recipient.token });
+  assert.deepEqual(page.messages, [message]);
 });

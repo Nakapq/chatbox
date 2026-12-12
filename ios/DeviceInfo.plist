@@ -11,6 +11,8 @@
     </dict>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Chatbox connects to the chat server on your local network.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Chatbox uses the camera when you choose to attach a new photo to a message.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
         <key>UIApplicationSupportsMultipleScenes</key>

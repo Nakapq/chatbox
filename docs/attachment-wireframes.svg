@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1100" viewBox="0 0 1800 1100" role="img" aria-labelledby="attachment-title attachment-description">
+  <title id="attachment-title">Chatbox attachment functionality wireframes</title>
+  <desc id="attachment-description">Four editable iPhone wireframes showing the attachment entry point, source picker, review screen, and a sent attachment in a conversation.</desc>
+
+  <defs>
+    <style>
+      .board-bg { fill: #F4F6FA; }
+      .phone { fill: #FFFFFF; stroke: #172033; stroke-width: 3; }
+      .surface { fill: #F1F4F8; }
+      .surface-strong { fill: #E5EAF1; }
+      .ink { fill: #172033; }
+      .muted { fill: #667085; }
+      .line { stroke: #CBD2DC; stroke-width: 1.5; fill: none; }
+      .line-strong { stroke: #98A2B3; stroke-width: 2; fill: none; }
+      .accent-fill { fill: #356AE6; }
+      .accent-soft { fill: #E9F0FF; }
+      .accent-stroke { stroke: #356AE6; stroke-width: 2; fill: none; }
+      .success-fill { fill: #12B76A; }
+      .success-soft { fill: #ECFDF3; }
+      .danger { fill: #D92D20; }
+      .title { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.5px; fill: #172033; }
+      .board-title { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 36px; font-weight: 700; letter-spacing: -0.8px; fill: #172033; }
+      .board-subtitle { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 16px; font-weight: 400; fill: #667085; }
+      .screen-name { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 1.5px; fill: #172033; }
+      .nav-title { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 18px; font-weight: 700; fill: #172033; }
+      .body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 15px; font-weight: 400; fill: #172033; }
+      .body-medium { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 15px; font-weight: 600; fill: #172033; }
+      .small { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; font-weight: 400; fill: #667085; }
+      .small-medium { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; font-weight: 600; fill: #667085; }
+      .section-label { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.8px; fill: #667085; }
+      .button-label { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 15px; font-weight: 600; fill: #FFFFFF; }
+      .accent-text { fill: #356AE6; }
+      .status { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 11px; font-weight: 600; fill: #172033; }
+      .flow { stroke: #356AE6; stroke-width: 2.5; stroke-dasharray: 7 8; fill: none; }
+      .flow-label { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; font-weight: 700; fill: #356AE6; }
+    </style>
+    <marker id="attachment-arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#356AE6"/>
+    </marker>
+  </defs>
+
+  <rect class="board-bg" width="1800" height="1100"/>
+
+  <g id="board-heading" data-name="Board heading">
+    <text x="60" y="68" class="board-title">CHATBOX / ATTACHMENT FLOW</text>
+    <text x="60" y="98" class="board-subtitle">Choose a local file, review it, upload safely, and link it to a message</text>
+    <g transform="translate(1400 50)">
+      <rect width="340" height="50" rx="25" class="accent-soft"/>
+      <circle cx="27" cy="25" r="8" class="accent-fill"/>
+      <text x="47" y="30" class="body-medium accent-text">Images + documents · up to 10 MB</text>
+    </g>
+  </g>
+
+  <g id="flow-connectors" data-name="Attachment-flow connectors">
+    <path class="flow" marker-end="url(#attachment-arrow)" d="M 435 575 C 462 575 468 575 490 575"/>
+    <text x="447" y="556" class="flow-label">TAP +</text>
+    <path class="flow" marker-end="url(#attachment-arrow)" d="M 870 575 C 897 575 903 575 925 575"/>
+    <text x="875" y="556" class="flow-label">CHOOSE</text>
+    <path class="flow" marker-end="url(#attachment-arrow)" d="M 1305 575 C 1332 575 1338 575 1360 575"/>
+    <text x="1316" y="556" class="flow-label">SEND</text>
+  </g>
+
+  <!-- Screen 1: Attachment entry point -->
+  <g id="screen-attachment-entry" data-name="01 Attachment entry point" transform="translate(60 190)">
+    <text x="0" y="-25" class="screen-name">01 · ATTACH</text>
+    <rect class="phone" width="375" height="812" rx="44"/>
+    <g id="attach-entry-status-bar" data-name="Status bar">
+      <text x="31" y="29" class="status">9:41</text>
+      <rect x="307" y="19" width="18" height="9" rx="2" class="ink"/>
+      <path d="M 333 27 L 333 22 M 339 27 L 339 19 M 345 27 L 345 16" class="line-strong"/>
+      <rect x="352" y="18" width="12" height="10" rx="2" class="line-strong"/>
+    </g>
+    <g id="attach-entry-navigation" data-name="Thread navigation">
+      <path d="M 27 69 L 36 60 M 27 69 L 36 78" class="accent-stroke"/>
+      <text x="42" y="74" class="body accent-text">Chats</text>
+      <text x="159" y="74" class="nav-title">@jules</text>
+      <line x1="1" y1="94" x2="374" y2="94" class="line"/>
+    </g>
+    <g id="attach-entry-messages" data-name="Message history">
+      <text x="24" y="154" class="small-medium">@jules · 4:12 PM</text>
+      <rect x="24" y="166" width="250" height="58" rx="16" class="surface-strong"/>
+      <text x="40" y="191" class="body">Can you send the latest</text>
+      <text x="40" y="212" class="body">wireframe export?</text>
+
+      <text x="263" y="273" class="small-medium">You · 4:13 PM</text>
+      <rect x="182" y="284" width="169" height="48" rx="16" class="accent-soft"/>
+      <text x="202" y="314" class="body">Sure—one second.</text>
+    </g>
+    <g id="attach-entry-callout" data-name="Attachment control callout">
+      <rect x="24" y="471" width="327" height="108" rx="16" class="accent-soft"/>
+      <circle cx="61" cy="508" r="20" fill="#FFFFFF"/>
+      <line x1="52" y1="508" x2="70" y2="508" class="accent-stroke"/>
+      <line x1="61" y1="499" x2="61" y2="517" class="accent-stroke"/>
+      <text x="93" y="504" class="body-medium">Add an attachment</text>
+      <text x="93" y="528" class="small">Choose a photo or document before</text>
+      <text x="93" y="548" class="small">sending the message.</text>
+    </g>
+    <g id="attach-entry-composer" data-name="Message composer">
+      <rect x="1.5" y="676" width="372" height="134" fill="#FFFFFF"/>
+      <line x1="1" y1="676" x2="374" y2="676" class="line"/>
+      <circle cx="37" cy="721" r="22" class="accent-soft"/>
+      <line x1="28" y1="721" x2="46" y2="721" class="accent-stroke"/>
+      <line x1="37" y1="712" x2="37" y2="730" class="accent-stroke"/>
+      <rect x="70" y="697" width="233" height="48" rx="16" class="surface"/>
+      <text x="88" y="727" class="body muted">Message</text>
+      <circle cx="334" cy="721" r="22" class="accent-fill"/>
+      <path d="M 334 732 L 334 710 M 326 718 L 334 710 L 342 718" stroke="#FFFFFF" stroke-width="2.5" fill="none"/>
+    </g>
+    <rect x="140" y="796" width="95" height="5" rx="2.5" class="ink"/>
+  </g>
+
+  <!-- Screen 2: Attachment source picker -->
+  <g id="screen-source-picker" data-name="02 Choose attachment source" transform="translate(495 190)">
+    <text x="0" y="-25" class="screen-name">02 · CHOOSE SOURCE</text>
+    <rect class="phone" width="375" height="812" rx="44"/>
+    <g id="source-picker-background" data-name="Dimmed conversation">
+      <text x="31" y="29" class="status">9:41</text>
+      <path d="M 27 69 L 36 60 M 27 69 L 36 78" class="line-strong"/>
+      <text x="42" y="74" class="body muted">Chats</text>
+      <text x="159" y="74" class="nav-title">@jules</text>
+      <line x1="1" y1="94" x2="374" y2="94" class="line"/>
+      <rect x="24" y="148" width="245" height="62" rx="16" class="surface-strong"/>
+      <rect x="179" y="247" width="172" height="48" rx="16" class="accent-soft"/>
+      <rect x="1.5" y="96" width="372" height="714" fill="#172033" opacity="0.20"/>
+    </g>
+    <g id="source-picker-sheet" data-name="Attachment source sheet">
+      <rect x="1.5" y="401" width="372" height="409" rx="30" fill="#FFFFFF"/>
+      <rect x="155" y="414" width="65" height="5" rx="2.5" class="surface-strong"/>
+      <text x="24" y="463" class="nav-title">Add attachment</text>
+      <text x="24" y="488" class="small">Select a source</text>
+
+      <rect x="24" y="516" width="327" height="64" rx="14" class="surface"/>
+      <rect x="40" y="530" width="36" height="36" rx="10" class="accent-soft"/>
+      <rect x="49" y="539" width="18" height="17" rx="3" class="accent-stroke"/>
+      <circle cx="54" cy="544" r="2.5" class="accent-fill"/>
+      <path d="M 50 553 L 56 548 L 61 552 L 66 546" class="accent-stroke"/>
+      <text x="92" y="545" class="body-medium">Photo Library</text>
+      <text x="92" y="566" class="small">Choose an existing image</text>
+      <path d="M 326 557 L 334 549 L 326 541" class="line-strong"/>
+
+      <rect x="24" y="591" width="327" height="64" rx="14" class="surface"/>
+      <rect x="40" y="605" width="36" height="36" rx="10" class="accent-soft"/>
+      <rect x="48" y="615" width="20" height="15" rx="4" class="accent-stroke"/>
+      <circle cx="58" cy="622" r="4" class="accent-stroke"/>
+      <path d="M 52 615 L 55 611 L 62 611 L 65 615" class="accent-stroke"/>
+      <text x="92" y="620" class="body-medium">Take Photo</text>
+      <text x="92" y="641" class="small">Open the camera</text>
+      <path d="M 326 632 L 334 624 L 326 616" class="line-strong"/>
+
+      <rect x="24" y="666" width="327" height="64" rx="14" class="surface"/>
+      <rect x="40" y="680" width="36" height="36" rx="10" class="accent-soft"/>
+      <path d="M 49 689 L 57 689 L 61 694 L 68 694 L 68 708 L 49 708 Z" class="accent-stroke"/>
+      <text x="92" y="695" class="body-medium">Browse Files</text>
+      <text x="92" y="716" class="small">Select an image or PDF</text>
+      <path d="M 326 707 L 334 699 L 326 691" class="line-strong"/>
+    </g>
+    <rect x="140" y="796" width="95" height="5" rx="2.5" class="ink"/>
+  </g>
+
+  <!-- Screen 3: Review attachment -->
+  <g id="screen-review-attachment" data-name="03 Review attachment" transform="translate(930 190)">
+    <text x="0" y="-25" class="screen-name">03 · REVIEW</text>
+    <rect class="phone" width="375" height="812" rx="44"/>
+    <g id="review-status-bar" data-name="Status bar">
+      <text x="31" y="29" class="status">9:41</text>
+      <rect x="307" y="19" width="18" height="9" rx="2" class="ink"/>
+      <path d="M 333 27 L 333 22 M 339 27 L 339 19 M 345 27 L 345 16" class="line-strong"/>
+      <rect x="352" y="18" width="12" height="10" rx="2" class="line-strong"/>
+    </g>
+    <g id="review-navigation" data-name="Review navigation">
+      <text x="20" y="76" class="body accent-text">Cancel</text>
+      <text x="117" y="76" class="nav-title">Review attachment</text>
+      <line x1="1" y1="94" x2="374" y2="94" class="line"/>
+    </g>
+    <g id="review-preview" data-name="Attachment preview">
+      <rect x="24" y="120" width="327" height="309" rx="18" class="surface-strong"/>
+      <rect x="42" y="138" width="291" height="273" rx="12" fill="#FFFFFF"/>
+      <rect x="62" y="164" width="135" height="108" rx="8" class="accent-soft"/>
+      <circle cx="91" cy="194" r="13" fill="#8EAAEA"/>
+      <path d="M 62 258 L 112 215 L 144 242 L 167 219 L 197 258 Z" fill="#B8C8F1"/>
+      <rect x="218" y="166" width="91" height="11" rx="5" class="surface-strong"/>
+      <rect x="218" y="188" width="74" height="8" rx="4" class="surface-strong"/>
+      <rect x="62" y="298" width="247" height="9" rx="4.5" class="surface-strong"/>
+      <rect x="62" y="319" width="232" height="9" rx="4.5" class="surface-strong"/>
+      <rect x="62" y="340" width="247" height="9" rx="4.5" class="surface-strong"/>
+      <rect x="62" y="361" width="185" height="9" rx="4.5" class="surface-strong"/>
+      <circle cx="329" cy="142" r="15" fill="#FFFFFF" stroke="#CBD2DC" stroke-width="1.5"/>
+      <path d="M 323 136 L 335 148 M 335 136 L 323 148" class="line-strong"/>
+    </g>
+    <g id="review-file-metadata" data-name="File metadata">
+      <rect x="24" y="451" width="327" height="68" rx="14" class="surface"/>
+      <rect x="40" y="466" width="38" height="38" rx="9" class="accent-soft"/>
+      <path d="M 50 474 L 64 474 L 70 480 L 70 503 L 50 503 Z M 64 474 L 64 481 L 70 481" class="accent-stroke"/>
+      <text x="92" y="480" class="body-medium">wireframes.pdf</text>
+      <text x="92" y="503" class="small">PDF · 2.4 MB</text>
+    </g>
+    <g id="review-caption" data-name="Caption and send">
+      <text x="24" y="558" class="section-label">MESSAGE</text>
+      <rect x="24" y="570" width="327" height="70" rx="14" class="surface"/>
+      <text x="42" y="599" class="body">Here’s the latest export.</text>
+      <text x="42" y="623" class="small">Optional caption</text>
+      <rect x="24" y="662" width="327" height="52" rx="13" class="accent-fill"/>
+      <text x="157" y="694" class="button-label">Send file</text>
+      <text x="109" y="744" class="small">Uploads before the message is posted</text>
+    </g>
+    <rect x="140" y="796" width="95" height="5" rx="2.5" class="ink"/>
+  </g>
+
+  <!-- Screen 4: Uploaded and sent attachment -->
+  <g id="screen-sent-attachment" data-name="04 Sent attachment" transform="translate(1365 190)">
+    <text x="0" y="-25" class="screen-name">04 · UPLOADED + SENT</text>
+    <rect class="phone" width="375" height="812" rx="44"/>
+    <g id="sent-status-bar" data-name="Status bar">
+      <text x="31" y="29" class="status">9:41</text>
+      <rect x="307" y="19" width="18" height="9" rx="2" class="ink"/>
+      <path d="M 333 27 L 333 22 M 339 27 L 339 19 M 345 27 L 345 16" class="line-strong"/>
+      <rect x="352" y="18" width="12" height="10" rx="2" class="line-strong"/>
+    </g>
+    <g id="sent-navigation" data-name="Thread navigation">
+      <path d="M 27 69 L 36 60 M 27 69 L 36 78" class="accent-stroke"/>
+      <text x="42" y="74" class="body accent-text">Chats</text>
+      <text x="159" y="74" class="nav-title">@jules</text>
+      <line x1="1" y1="94" x2="374" y2="94" class="line"/>
+    </g>
+    <g id="sent-message-history" data-name="Sent attachment message">
+      <text x="263" y="132" class="small-medium">You · 4:14 PM</text>
+      <rect x="69" y="145" width="282" height="355" rx="18" class="accent-soft"/>
+      <rect x="84" y="160" width="252" height="219" rx="13" fill="#FFFFFF"/>
+      <rect x="99" y="178" width="113" height="84" rx="8" class="surface-strong"/>
+      <circle cx="123" cy="201" r="11" fill="#8EAAEA"/>
+      <path d="M 99 250 L 138 216 L 163 239 L 182 220 L 212 250 Z" fill="#B8C8F1"/>
+      <rect x="228" y="180" width="85" height="9" rx="4.5" class="surface-strong"/>
+      <rect x="228" y="200" width="68" height="7" rx="3.5" class="surface-strong"/>
+      <rect x="99" y="287" width="214" height="8" rx="4" class="surface-strong"/>
+      <rect x="99" y="306" width="203" height="8" rx="4" class="surface-strong"/>
+      <rect x="99" y="325" width="214" height="8" rx="4" class="surface-strong"/>
+      <rect x="99" y="344" width="159" height="8" rx="4" class="surface-strong"/>
+
+      <rect x="84" y="393" width="252" height="54" rx="12" fill="#FFFFFF"/>
+      <rect x="98" y="403" width="34" height="34" rx="8" class="accent-soft"/>
+      <path d="M 107 410 L 119 410 L 125 416 L 125 429 L 107 429 Z M 119 410 L 119 417 L 125 417" class="accent-stroke"/>
+      <text x="143" y="414" class="body-medium">wireframes.pdf</text>
+      <text x="143" y="435" class="small">2.4 MB</text>
+      <circle cx="315" cy="420" r="11" class="success-soft"/>
+      <path d="M 309 420 L 313 424 L 321 416" stroke="#12B76A" stroke-width="2" fill="none"/>
+
+      <text x="84" y="477" class="body">Here’s the latest export.</text>
+
+      <text x="24" y="553" class="small-medium">@jules · 4:15 PM</text>
+      <rect x="24" y="565" width="197" height="48" rx="16" class="surface-strong"/>
+      <text x="42" y="595" class="body">Got it—looks good!</text>
+    </g>
+    <g id="sent-composer" data-name="Message composer">
+      <rect x="1.5" y="676" width="372" height="134" fill="#FFFFFF"/>
+      <line x1="1" y1="676" x2="374" y2="676" class="line"/>
+      <circle cx="37" cy="721" r="22" class="accent-soft"/>
+      <line x1="28" y1="721" x2="46" y2="721" class="accent-stroke"/>
+      <line x1="37" y1="712" x2="37" y2="730" class="accent-stroke"/>
+      <rect x="70" y="697" width="233" height="48" rx="16" class="surface"/>
+      <text x="88" y="727" class="body muted">Message</text>
+      <circle cx="334" cy="721" r="22" class="accent-fill"/>
+      <path d="M 334 732 L 334 710 M 326 718 L 334 710 L 342 718" stroke="#FFFFFF" stroke-width="2.5" fill="none"/>
+    </g>
+    <rect x="140" y="796" width="95" height="5" rx="2.5" class="ink"/>
+  </g>
+
+  <g id="board-footer" data-name="Attachment states">
+    <line x1="60" y1="1035" x2="1740" y2="1035" class="line"/>
+    <text x="60" y="1070" class="small-medium">LOCAL STORAGE LIFECYCLE</text>
+    <rect x="249" y="1051" width="104" height="30" rx="15" class="surface-strong"/>
+    <text x="272" y="1071" class="small-medium">STAGING</text>
+    <path d="M 365 1066 L 406 1066" class="accent-stroke" marker-end="url(#attachment-arrow)"/>
+    <rect x="420" y="1051" width="104" height="30" rx="15" class="accent-soft"/>
+    <text x="447" y="1071" class="small-medium accent-text">READY</text>
+    <path d="M 536 1066 L 577 1066" class="accent-stroke" marker-end="url(#attachment-arrow)"/>
+    <rect x="591" y="1051" width="185" height="30" rx="15" class="success-soft"/>
+    <text x="617" y="1071" class="small-medium" fill="#067647">LINKED TO MESSAGE</text>
+    <text x="1740" y="1070" text-anchor="end" class="small">Files remain private and download through authenticated conversation access</text>
+  </g>
+</svg>

@@ -2,8 +2,6 @@
 
 Chatbox is a CSC 660/680 final project. It gives student clubs and project teams one place to coordinate privately, hold small group conversations, and keep longer-running topics in server channels. The native SwiftUI interface has separate Chats and Servers tabs so people can get directly to the conversation they need.
 
-## Milestone 1 · Proposal
-
 ### Must-have features
 
 - User is able to create an account with a unique username, sign in again, and sign out.
@@ -14,28 +12,7 @@ Chatbox is a CSC 660/680 final project. It gives student clubs and project teams
 
 Implemented after the MVP baseline: authenticated local attachments for JPEG, PNG, HEIC, HEIF, and PDF files. Remaining nice-to-haves include reactions, push notifications, voice, and additional server roles.
 
-The [wireframes](docs/wireframes.md) cover the main conversation loop and the other must-have screens.
-
-## Milestone 2 · Prototype and estimates
-
-The must-have list above is the prototype baseline. Prototype review should cover sign-in, the inbox, a thread with a composer, group creation, and the server/channel flow. The app’s demo mode uses sample data for this review.
-
-| Feature                                             | Owner               | Estimated hours |
-| --------------------------------------------------- | ------------------- | --------------: |
-| Proposal, wireframes, and SwiftUI prototype         | Project student     |               6 |
-| Account and session flows                           | Project student     |               6 |
-| Username lookup, DMs, and group chats               | Project student     |               8 |
-| Servers, join codes, and channel ownership          | Project student     |               8 |
-| Persistent message history, sending, and refresh    | Project student     |               8 |
-| Two-account verification, demo, and submission prep | Project student     |               6 |
-| **Total**                                           | **Project student** |          **42** |
-
-## Milestone 3 · Submission checks
-
-- [ ] Demonstrate the full two-account walkthrough in an iOS simulator.
-- [ ] Review the implementation, update the contribution record, and commit any final changes.
-- [ ] If working in a team, confirm contributions are comparable in difficulty and scope.
-- [ ] Verify the GitHub link and submit on iLearn by the last day of instruction.
+The [wireframes](docs/initial-wireframes.svg) cover the main conversation loop and the other must-have screens.
 
 ## Run the backend
 

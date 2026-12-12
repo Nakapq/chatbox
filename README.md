@@ -12,7 +12,7 @@ Chatbox is a CSC 660/680 final project. It gives student clubs and project teams
 - Users are able to create a private server with a default channel, share a join code, and create named text channels as the owner.
 - Users can read persistent text history, send messages, and pick up messages from another account while a conversation is open. Only members can read or write messages in their conversations and channels.
 
-Nice to have after the MVP: reactions, attachments, push notifications, voice, and additional server roles.
+Implemented after the MVP baseline: authenticated local attachments for JPEG, PNG, HEIC, HEIF, and PDF files. Remaining nice-to-haves include reactions, push notifications, voice, and additional server roles.
 
 The [wireframes](docs/wireframes.md) cover the main conversation loop and the other must-have screens.
 
@@ -39,13 +39,15 @@ The must-have list above is the prototype baseline. Prototype review should cove
 
 ## Run the backend
 
-Install Node.js 24 or later. From the repository root, run the server in its own terminal. It listens on `127.0.0.1:8080` and saves accounts, membership, and messages in `backend/data/chatbox.sqlite`. There are no npm packages to install.
+Install Node.js 24 or later. From the repository root, run the server in its own terminal. It listens on `127.0.0.1:8080`, saves accounts, membership, messages, and attachment metadata in `backend/data/chatbox.sqlite`, and stores attachment bytes under `backend/data/blobs`. There are no npm packages to install.
 
 ```sh
 node backend/server.mjs
 ```
 
-Run the API regression checks with `node --test backend/server.test.mjs`. They exercise session invalidation, membership, concurrent DM creation, message retries, and history paging after a database restart. To use a disposable database for a demo, set `CHATBOX_DB` to `:memory:` before starting the backend. Use test credentials for the local HTTP demo.
+Set `CHATBOX_DB` to choose the SQLite file and `CHATBOX_BLOB_DIR` to choose the local attachment directory. Keep both locations on persistent storage and back them up together. Attachments are authenticated through the API rather than exposed as static files; JPEG, PNG, HEIC, HEIF, and PDF uploads are accepted up to 10 MB each.
+
+Run the API regression checks with `node --test backend/server.test.mjs`. They exercise session invalidation, membership, concurrent DM creation, message retries, history paging, and authenticated attachment persistence after a database restart. To use a disposable database for a demo, set `CHATBOX_DB` to `:memory:` before starting the backend. Use test credentials for the local HTTP demo.
 
 ## Build and deploy from Linux
 
@@ -69,7 +71,7 @@ swift build
 swift run chatbox-smoke http://127.0.0.1:8080
 ```
 
-The smoke executable creates three synthetic accounts with unique usernames and verifies real requests through the same Swift API client that the iPhone app uses. Point it at an in-memory backend to discard its generated data when you stop the server. Windows runs the backend and the shared Swift package. The native SwiftUI interface runs on an iPhone or in [the iOS Simulator on macOS](https://developer.apple.com/xcode/system-requirements/).
+The smoke executable creates three synthetic accounts with unique usernames and verifies real requests through the same Swift API client that the iPhone app uses. Point it at an in-memory backend to discard its generated data when you stop the server. Attachment uploads require file-backed storage, so use the default database or set both `CHATBOX_DB` and `CHATBOX_BLOB_DIR` when testing them. Windows runs the backend and the shared Swift package. The native SwiftUI interface runs on an iPhone or in [the iOS Simulator on macOS](https://developer.apple.com/xcode/system-requirements/).
 
 To build, sign, and install Chatbox on a physical iPhone from Windows, follow the [WSL and USB device guide](docs/iphone-on-windows.md).
 
